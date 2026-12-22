@@ -1,13 +1,47 @@
 import { prisma } from '../../lib/prisma';
 import { initiatePayment } from '../Payment/payment.service';
+import AppError from '../../errors/AppError';
 
 const createBooking = async (studentId: string, payload: any) => {
   // Payload should have tutorId, date, startTime, endTime
+  const bookingDate = new Date(payload.date);
+  if (Number.isNaN(bookingDate.getTime())) {
+    throw new AppError(400, 'Invalid booking date');
+  }
+  if (payload.startTime >= payload.endTime) {
+    throw new AppError(400, 'End time must be after start time');
+  }
+
+  // Prevent double booking for the same tutor on overlapping time slots
+  const dayStart = new Date(bookingDate);
+  dayStart.setUTCHours(0, 0, 0, 0);
+  const dayEnd = new Date(dayStart);
+  dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
+
+  const conflictingBooking = await prisma.bookings.findFirst({
+    where: {
+      tutorId: payload.tutorId,
+      date: { gte: dayStart, lt: dayEnd },
+      status: { in: ['PENDING', 'CONFIRMED'] },
+      AND: [
+        { startTime: { lt: payload.endTime } },
+        { endTime: { gt: payload.startTime } },
+      ],
+    },
+  });
+
+  if (conflictingBooking) {
+    throw new AppError(
+      409,
+      'This tutor is already booked for the selected date and time slot.'
+    );
+  }
+
   // Booking starts as PENDING — payment must be completed to become CONFIRMED
   const booking = await prisma.bookings.create({
     data: {
       ...payload,
-      date: new Date(payload.date),
+      date: bookingDate,
       studentId,
       status: 'PENDING',
     },
@@ -94,7 +128,8 @@ const getAllBookingsForAdmin = async () => {
   return await prisma.bookings.findMany({
     include: {
       student: { select: { name: true, email: true } },
-      tutor: { include: { user: { select: { name: true } } } }
+      tutor: { include: { user: { select: { name: true } } } },
+      payment: true,
     },
     orderBy: { createdAt: 'desc' }
   });

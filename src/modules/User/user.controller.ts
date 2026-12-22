@@ -35,12 +35,16 @@ const getAllUsers = catchAsync(async (req: Request, res: Response) => {
 
 const updateUserStatus = catchAsync(async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const { status } = req.body;
-  const result = await UserService.updateUserStatus(id, status);
+  const { status, role } = req.body;
+  const normalizedStatus = status === 'BANNED' ? 'BLOCKED' : status;
+  const result = await UserService.updateUserStatus(id, {
+    status: normalizedStatus,
+    role,
+  });
   sendResponse(res, {
     statusCode: 200,
     success: true,
-    message: 'User status updated successfully',
+    message: 'User updated successfully',
     data: mapUserStatus(result),
   });
 });

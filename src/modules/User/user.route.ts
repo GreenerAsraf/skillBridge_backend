@@ -1,18 +1,24 @@
 import express from 'express';
 import { UserController } from './user.controller';
 import { authMiddleware } from '../../middlewares/auth';
+import validateRequest from '../../middlewares/validateRequest';
+import { userValidationSchema } from './user.validation';
+import { upload } from '../../middlewares/upload';
 
 const router = express.Router();
 
 // Admin — users
-router.get('/users', UserController.getAllUsers);
-router.patch('/users/:id', authMiddleware('ADMIN'), UserController.updateUserStatus);
+router.get('/users', authMiddleware('ADMIN'), UserController.getAllUsers);
+router.patch(
+  '/users/:id',
+  authMiddleware('ADMIN'),
+  validateRequest(userValidationSchema.updateUserByAdminValidationSchema),
+  UserController.updateUserStatus
+);
 
 // Admin — tutors management
-router.get('/tutors', UserController.getAllAdminTutors);
+router.get('/tutors', authMiddleware('ADMIN'), UserController.getAllAdminTutors);
 router.patch('/tutors/:id/approve', authMiddleware('ADMIN'), UserController.approveTutor);
-
-import { upload } from '../../middlewares/upload';
 
 export const AdminRoutes = router;
 

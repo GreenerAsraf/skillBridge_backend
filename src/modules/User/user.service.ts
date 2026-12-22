@@ -33,10 +33,17 @@ const getAllUsers = async () => {
   return users;
 };
 
-const updateUserStatus = async (id: string, status: 'ACTIVE' | 'BLOCKED') => {
+const updateUserStatus = async (
+  id: string,
+  payload: { status?: 'ACTIVE' | 'BLOCKED'; role?: 'STUDENT' | 'TUTOR' | 'ADMIN' }
+) => {
+  const data: { status?: 'ACTIVE' | 'BLOCKED'; role?: 'STUDENT' | 'TUTOR' | 'ADMIN' } = {};
+  if (payload.status) data.status = payload.status;
+  if (payload.role) data.role = payload.role;
+
   const user = await prisma.user.update({
     where: { id },
-    data: { status },
+    data,
     select: { 
       id: true, 
       name: true, 

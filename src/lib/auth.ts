@@ -24,11 +24,18 @@ const getBaseURL = () => {
 const baseURL = getBaseURL();
 const isSecure = baseURL.startsWith('https://');
 
+const trustedOrigins = [
+  'http://localhost:3000',
+  'https://skill-bridge-client-pi.vercel.app',
+  process.env.FRONTEND_URL,
+].filter(Boolean).map((u) => u!.replace(/\/$/, '')) as string[];
+
 // const prisma = new PrismaClient();
 export const auth = betterAuth({
   database: prismaAdapter(prisma,{
     provider: 'postgresql'
   }),
+  trustedOrigins,
   emailAndPassword: {
     enabled: true
   },

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { secret } from '../modules/Auth/auth.service';
 import { auth } from '../lib/auth';
+import { prisma } from '../lib/prisma';
 
 export const authMiddleware = (...requiredRoles: string[]) => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -30,6 +31,31 @@ export const authMiddleware = (...requiredRoles: string[]) => {
 
         // Verify token
         decoded = jwt.verify(token, secret);
+      }
+
+      // Verify latest user role & status from DB so blocks/role changes apply immediately
+      if (decoded?.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: decoded.id },
+          select: { role: true, status: true },
+        });
+        if (!dbUser) {
+          res.status(401).json({
+            success: false,
+            statusCode: 401,
+            message: 'User account not found!',
+          });
+          return;
+        }
+        if (dbUser.status === 'BLOCKED') {
+          res.status(403).json({
+            success: false,
+            statusCode: 403,
+            message: 'Your account has been blocked!',
+          });
+          return;
+        }
+        decoded.role = dbUser.role;
       }
 
       // Check roles

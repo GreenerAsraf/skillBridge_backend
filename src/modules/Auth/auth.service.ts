@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 
 // সিক্রেট কি `.env` ফাইল থেকে নেওয়া উচিত, তবে আপাতত হার্ডকোডেড রাখলাম
-export const secret = 'lsdngkdsbfgbkdf'
+export const secret = process.env.JWT_SECRET || process.env.BETTER_AUTH_SECRET || 'lsdngkdsbfgbkdf'
 
 const createUserIntoDB = async (payload: any) => {
   // ১. ইউজার আগে থেকেই আছে কি না চেক করা
