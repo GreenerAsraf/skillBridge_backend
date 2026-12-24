@@ -44,8 +44,8 @@ const loginUserIntoDB = async (payload: any) => {
     },
   })
 
-  if (!user) {
-    throw new Error('User not found!')
+  if (!user || !user.password) {
+    throw new Error('Invalid credentials!')
   }
 
   // ২. পাসওয়ার্ড চেক করা

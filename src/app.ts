@@ -20,6 +20,9 @@ import notFound from './middlewares/notFound'
 
 const app: Application = express()
 
+// Trust reverse proxy (Render/Railway/Vercel) for HTTPS protocol & rate limiting
+app.set('trust proxy', 1)
+
 // Production hardening
 app.use(helmet())
 app.use(compression())
@@ -84,6 +87,20 @@ app.use((req, res, next) => {
   })(req, res, next)
 })
 
+// Mount better-auth handler BEFORE express.json() so it can read the raw request stream
+app.use('/api/auth', (req, res, next) => {
+  const betterAuthRoutes = [
+    '/sign-in', '/sign-up', '/session', '/get-session', '/callback',
+    '/sign-out', '/error', '/verify-email',
+    '/forget-password', '/reset-password'
+  ]
+  const authPath = req.path.replace('/api/auth', '')
+  if (betterAuthRoutes.some(route => authPath.startsWith(route))) {
+    return toNodeHandler(auth)(req, res)
+  }
+  next()
+})
+
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 
@@ -91,20 +108,6 @@ import path from 'path';
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
 import { ContactRoutes } from './modules/Contact/contact.route'
-
-// Auth routes
-app.use('/api/auth', (req, res, next) => {
-  const betterAuthRoutes = [
-    '/sign-in', '/sign-up', '/session', '/callback',
-    '/sign-out', '/error', '/verify-email',
-    '/forget-password', '/reset-password'
-  ]
-  const path = req.path.replace('/api/auth', '')
-  if (betterAuthRoutes.some(route => path.startsWith(route))) {
-    return toNodeHandler(auth)(req, res)
-  }
-  next()
-})
 
 app.use('/api/auth', AuthRoutes)
 app.use('/api/admin', AdminRoutes)
