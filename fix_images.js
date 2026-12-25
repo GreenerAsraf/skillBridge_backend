@@ -3,7 +3,7 @@ const prisma = new PrismaClient();
 
 async function main() {
   const oldUrl = 'https://skillbridgebackend-production-19ba.up.railway.app';
-  const newUrl = 'https://skillbridge-backend-xm86.onrender.com';
+  const newUrl = 'https://skillbridge-backend-13s4.onrender.com';
 
   console.log(`Replacing ${oldUrl} with ${newUrl} in User.image...`);
 
